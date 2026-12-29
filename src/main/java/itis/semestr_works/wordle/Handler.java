@@ -43,7 +43,7 @@ public class Handler extends Thread {
                     parsed = Event.parse(line);
                 } catch (IllegalArgumentException e) {
                     System.out.println("Неизвестное сообщение: " + line);
-                    continue;   // пропускаем мусор, сервер не падает
+                    continue;
                 }
 
                 switch (parsed.event()) {
@@ -53,32 +53,37 @@ public class Handler extends Thread {
 
                         if (GameState.isGameRunning()) {
                             sendTo(this, Event.ROOM_FULL.message("Игра уже началась, попробуйте позже"));
-                            return;
+                            continue;
                         }
 
                         int count;
                         synchronized (handlers) {
-                            count = handlers.size();
+                            count = (int) handlers.stream().filter(h -> h.playerName != null).count();
                         }
-                        if (count > GameState.MAX_PLAYERS) {
+                        if (count >= GameState.MAX_PLAYERS) {
                             sendTo(this, Event.ROOM_FULL.message("Комната заполнена (максимум " + GameState.MAX_PLAYERS + " игроков)"));
-                            return;
+                            continue;
                         }
 
+                        boolean taken = false;
                         synchronized (handlers) {
                             for (Handler h : handlers) {
                                 if (h != this && name.equals(h.playerName)) {
-                                    sendTo(this, Event.USERNAME_TAKEN.message(name));
-                                    return;
+                                    taken = true;
+                                    break;
                                 }
                             }
+                        }
+                        if (taken) {
+                            sendTo(this, Event.USERNAME_TAKEN.message(name));
+                            continue;
                         }
 
                         try {
                             validateUsername(name);
                         } catch (IllegalArgumentException e) {
                             sendTo(this, Event.USERNAME_INVALID.message(e.getMessage()));
-                            return;
+                            continue;
                         }
 
                         playerName = name;
@@ -89,7 +94,7 @@ public class Handler extends Thread {
                         GameState.playerReady(playerName);
 
                         int count;
-                        synchronized (handlers) { count = handlers.size(); }
+                        synchronized (handlers) { count = (int) handlers.stream().filter(h -> h.playerName != null).count(); }
 
                         if (GameState.allReady(count)) {
                             GameState.startRound();
@@ -174,7 +179,9 @@ public class Handler extends Thread {
     private void broadcast(String message) {
         synchronized (handlers) {
             for (Handler h : handlers) {
-                h.getWriter().println(message);
+                if (h.playerName != null) {
+                    h.getWriter().println(message);
+                }
             }
         }
     }

@@ -22,8 +22,8 @@ import java.util.List;
 
 
 public class WordleClient extends Application {
-    private static final String SERVER_IP = "127.0.0.1"; // IP адрес сервера
-    private static final int SERVER_PORT = 5002; // Порт сервера
+    private static final String SERVER_IP = "127.0.0.1";
+    private static final int SERVER_PORT = 5002;
 
     private static final int SCENE_WIDTH = 850;
     private static final int SCENE_HEIGHT = 600;
@@ -97,11 +97,11 @@ public class WordleClient extends Application {
         VBox formBox = new VBox(SPACING_BETWEEN_WORDS, joinTitle, nameField, joinError, joinButton);
         formBox.setAlignment(Pos.CENTER);
         formBox.setMaxWidth(360);
-        formBox.setStyle("-fx-padding: 25");
-        formBox.setTranslateX(-95); // сдвиг левее центра
+        formBox.setTranslateX(-95);
 
         formBox.setStyle(
-                "-fx-background-color: rgba(255, 255, 255, 0.75);" +
+                "-fx-padding: 25;" +
+                        "-fx-background-color: rgba(255, 255, 255, 0.75);" +
                         "-fx-background-radius: 15;"
         );
 
@@ -144,8 +144,8 @@ public class WordleClient extends Application {
         lobbyScreen.setAlignment(Pos.CENTER);
         lobbyScreen.setStyle(
                 "-fx-background-image: url('/lobby_screen.jpg');" +
-                "-fx-background-size: cover;" +
-                "-fx-background-position: center;"
+                        "-fx-background-size: cover;" +
+                        "-fx-background-position: center;"
         );
 
         lobbyScene = new Scene(lobbyScreen, SCENE_WIDTH, SCENE_HEIGHT);
@@ -205,8 +205,8 @@ public class WordleClient extends Application {
         center.setAlignment(Pos.CENTER);
         center.setStyle(
                 "-fx-background-image: url('/game.jpg');" +
-                "-fx-background-size: cover;" +
-                "-fx-background-position: center;"
+                        "-fx-background-size: cover;" +
+                        "-fx-background-position: center;"
         );
 
         // список игроков слева
@@ -259,10 +259,11 @@ public class WordleClient extends Application {
     private void actionProcessing() {
         joinButton.setOnAction(e -> {
             String name = nameField.getText().trim();
-            if (!name.isEmpty()) {
+            if (!name.isEmpty() && writer != null) {
                 writer.println(Event.JOIN.message(name));
             }
         });
+        nameField.setOnAction(e -> joinButton.fire());
 
         readyButton.setOnAction(e -> {
             writer.println(Event.READY.message());
@@ -276,7 +277,7 @@ public class WordleClient extends Application {
                 guessField.clear();
             }
         });
-
+        guessField.setOnAction(e -> guessButton.fire());
         lobbyExitButton.setOnAction(e -> doExit());
         gameExitButton.setOnAction(e -> doExit());
         windowExitButton.setOnAction(e -> doExit());
@@ -288,7 +289,6 @@ public class WordleClient extends Application {
             readyButton.setDisable(false);
         });
         stage.setOnCloseRequest(event -> {
-            // отменяем стандартное закрытие, чтобы успеть отправить EXIT
             event.consume();
             doExit();
         });
@@ -335,6 +335,11 @@ public class WordleClient extends Application {
             case JOINED_ALL -> {
                 String all = parsed.args()[0];
                 String ready = parsed.args()[1];
+                String myName = nameField.getText().trim();
+
+                boolean iAmIn = java.util.Arrays.asList(all.split(",")).contains(myName);
+                if (!iAmIn) return;
+
                 int readyCount = ready.isEmpty() ? 0 : ready.split(",").length;
                 int allCount = all.split(",").length;
                 joinedPlayers.setText("Игроки: " + all.replace(",", ", "));
@@ -404,13 +409,13 @@ public class WordleClient extends Application {
                 if (result.contains("Вы победили")) {
                     resultWindow.setStyle(
                             "-fx-background-image: url('/win_image.jpg');" +
-                            "-fx-background-size: cover;" +
-                            "-fx-background-position: center;");
+                                    "-fx-background-size: cover;" +
+                                    "-fx-background-position: center;");
                 } else {
                     resultWindow.setStyle(
                             "-fx-background-image: url('/lose_image.jpg');" +
-                            "-fx-background-size: cover;" +
-                            "-fx-background-position: center;");
+                                    "-fx-background-size: cover;" +
+                                    "-fx-background-position: center;");
                 }
 
                 resultLabel.setText(result);
@@ -449,9 +454,7 @@ public class WordleClient extends Application {
         firstTransition.setFromX(1);
         firstTransition.setToX(0);
         firstTransition.setOnFinished(e -> {
-            // меняем цвет в момент сжатия до 0
             cell.setStyle("-fx-background-color: " + color + "; -fx-border-color: #999;");
-            // фаза 2: разжать
             ScaleTransition secondTransition = new ScaleTransition(Duration.millis(150), cell);
             secondTransition.setFromX(0);
             secondTransition.setToX(1);

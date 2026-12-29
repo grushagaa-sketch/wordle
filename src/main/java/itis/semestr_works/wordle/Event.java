@@ -31,8 +31,16 @@ public enum Event {
 
     // разбираем входящую строку на Event + аргументы
     public static Parsed parse(String line) {
+        int colon = line.indexOf(':');
+        String eventName = (colon == -1) ? line : line.substring(0, colon);
+        Event event = Event.valueOf(eventName);
+
+        if (event == Event.JOIN || event == Event.EXIT) {
+            String rest = (colon == -1) ? "" : line.substring(colon + 1);
+            return new Parsed(event, new String[]{rest});
+        }
+
         String[] parts = line.split(":", -1);
-        Event event = Event.valueOf(parts[0]);
         String[] args = new String[parts.length - 1];
         System.arraycopy(parts, 1, args, 0, args.length);
         return new Parsed(event, args);
