@@ -18,7 +18,7 @@ public class Dictionary {
             String content = Files.readString(Path.of(path), StandardCharsets.UTF_8);
             for (String w : content.split(",")) {
                 String trimmed = w.trim().toLowerCase();
-                if (trimmed.length() == GameState.WORD_LENGTH && trimmed.matches("[а-яА-ЯёЁ]+")) {
+                if (trimmed.length() == GameState.WORD_LENGTH && trimmed.matches("[а-яА-Я]+")) {
                     words.add(trimmed.toLowerCase());
                 }
             }
